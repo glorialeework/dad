@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>肥老豆覆診+運動記錄系統</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        h1 { text-align: center; color: #2c3e50; margin-bottom: 5px; font-size: 24px; }
+        .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 25px; font-size: 14px; }
+        
+        /* Tabs Styling */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #ddd;
+            margin-bottom: 20px;
+            gap: 5px;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            background: #eee;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+            transition: all 0.2s;
+            color: #666;
+        }
+        .tab-btn.active {
+            background: #34495e;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .btn-add { background-color: #2ecc71; color: white; }
+        .btn-add:hover { background-color: #27ae60; }
+        .btn-save { background-color: #3498db; color: white; }
+        .btn-save:hover { background-color: #2980b9; }
+        .btn-danger { background-color: #e74c3c; color: white; padding: 6px 12px; font-size: 12px; }
+        .btn-danger:hover { background-color: #c0392b; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; }
+        th, td { border: 1px solid #e0e0e0; padding: 12px; text-align: left; }
+        th { background-color: #34495e; color: white; font-weight: 600; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        tr:hover { background-color: #f1f4f6; }
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        input[type="text"]:focus { border-color: #3498db; outline: none; }
+        
+        .hint-box {
+            background-color: #e8f4fd;
+            border-left: 4px solid #3498db;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        /* Calendar Styling */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .calendar-header h2 { margin: 0; color: #2c3e50; font-size: 20px; }
+        .cal-btn {
+            background: #34495e;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .cal-btn:hover { background: #2c3e50; }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            border-top: 1px solid #ddd;
+            border-left: 1px solid #ddd;
+        }
+        .calendar-day-head {
+            background-color: #f1f4f6;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            border-right: 1px solid #ddd;
+            border-bottom: 1px solid #ddd;
+            color: #555;
+        }
+        .calendar-day {
+            min-height: 120px;
+            padding: 6px;
+            border-right: 1px solid #ddd;
+            border-bottom: 1px solid #ddd;
+            background-color: white;
+            position: relative;
+        }
+        .calendar-day.other-month {
+            background-color: #fafafa;
+            color: #ccc;
+        }
+        .day-number {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #666;
+        }
+        .event-item {
+            font-size: 11px;
+            padding: 4px 6px;
+            margin-bottom: 4px;
+            border-radius: 4px;
+            color: white;
+            line-height: 1.4;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .event-sport { background-color: #2ecc71; border-left: 3px solid #27ae60; }
+        .event-medical { background-color: #e74c3c; border-left: 3px solid #c0392b; }
+        .event-other { background-color: #9b59b6; border-left: 3px solid #8e44ad; }
+        
+        .event-details {
+            font-size: 10px;
+            opacity: 0.95;
+            margin-top: 2px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+            padding-top: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>肥老豆覆診+運動記錄系統</h1>
+    <div class="subtitle">支援隨時編輯、儲存與月曆檢視（已加強月曆細節顯示）</div>
+
+    <div class="hint-box">
+        <strong>💡 使用說明：</strong><br>
+        1. <strong>總表分頁 (Overview)：</strong> 可隨意點選格子直接修改內容，亦可新增或刪除整行。修改後記緊點擊「儲存到瀏覽器」。<br>
+        2. <strong>月曆分頁 (Calendar)：</strong> 自動將總表內的日程依月份顯示，並已<b>直接顯示地點與陪同人手</b>，綠色代表運動，紅色/紫色代表覆診，一目了然！
+    </div>
+
+    <!-- Tabs Nav -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('overview')">📋 總表內容 (Overview)</button>
+        <button class="tab-btn" onclick="switchTab('calendar')">📅 月曆檢視 (Calendar)</button>
+    </div>
+
+    <!-- Tab 1: Overview -->
+    <div id="tab-overview" class="tab-content active">
+        <div class="toolbar">
+            <div>
+                <button class="btn btn-add" onclick="addRow()">➕ 新增一行</button>
+            </div>
+            <div>
+                <button class="btn btn-save" onclick="saveToLocalStorage()">💾 儲存到瀏覽器</button>
+            </div>
+        </div>
+
+        <table id="recordTable">
+            <thead>
+                <tr>
+                    <th style="width: 15%;">日期 (例如: 7月3日)</th>
+                    <th style="width: 12%;">時間</th>
+                    <th style="width: 18%;">項目</th>
+                    <th style="width: 20%;">地點</th>
+                    <th style="width: 12%;">陪同人手</th>
+                    <th style="width: 15%;">備註</th>
+                    <th style="width: 8%; text-align: center;">操作</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <!-- Tab 2: Calendar -->
+    <div id="tab-calendar" class="tab-content">
+        <div class="calendar-header">
+            <button class="cal-btn" onclick="prevMonth()">上一個月</button>
+            <h2 id="calendarTitle">2026年 7月</h2>
+            <button class="cal-btn" onclick="nextMonth()">下一個月</button>
+        </div>
+        <div class="calendar-grid" id="calendarGrid">
+            <!-- Dynamic Grid -->
+        </div>
+    </div>
+</div>
+
+<script>
+    const initialData = [{"日期": "6月29日 (一)", "時間": "09:00:00", "項目": "運動", "地點": "伊利沙伯醫院", "陪同人手 ": "/", "備註": "易達巴士"}, {"日期": "7月2日 (四)", "時間": "09:00:00", "項目": "運動", "地點": "伊利沙伯醫院", "陪同人手 ": "/", "備註": "易達巴士"}, {"日期": "7月3日 (五)", "時間": "14:00:00", "項目": "運動", "地點": "廣華醫院", "陪同人手 ": "媽咪+鳳姨", "備註": ""}, {"日期": "7月6日 (一)", "時間": "09:00:00", "項目": "運動", "地點": "伊利沙伯醫院", "陪同人手 ": "茵+Leo", "備註": "易達巴士"}, {"日期": "7月9日 (四)", "時間": "09:00:00", "項目": "運動", "地點": "伊利沙伯醫院", "陪同人手 ": "/", "備註": "易達巴士"}, {"日期": "7月13日 (一)", "時間": "09:00:00", "項目": "運動", "地點": "伊利沙伯醫院", "陪同人手 ": "/", "備註": "易達巴士"}, {"日期": "7月16日 (四)", "時間": "09:00:00", "項目": "運動", "地點": "伊利沙伯醫院", "陪同人手 ": "/", "備註": "易達巴士"}, {"日期": "8月4日 (二)", "時間": "11:00:00", "項目": "眼科", "地點": "明愛醫院", "陪同人手 ": "枝", "備註": "已預約非緊急車\n (床)"}, {"日期": "8月12日 (三)", "時間": "14:00:00", "項目": "膀胱外科", "地點": "基督教聯合醫院", "陪同人手 ": "", "備註": ""}, {"日期": "", "時間": "14:45:00", "項目": "泌尿科", "地點": "", "陪同人手 ": "", "備註": ""}, {"日期": "10月22日 (四)", "時間": "11:30 12:15", "項目": "內科 (呼吸機科) 心臟科", "地點": "基督教聯合醫院", "陪同人手 ": "", "備註": "已預約非緊急車\n (床)+陪人位"}];
+
+    let currentData = JSON.parse(localStorage.getItem('father_appointments_data'));
+    if (!currentData || currentData.length === 0) {
+        currentData = initialData;
+    }
+
+    let currentCalYear = 2026;
+    let currentCalMonth = 6; // July
+
+    const tableBody = document.getElementById('tableBody');
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        
+        if (tabId === 'overview') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('tab-overview').classList.add('active');
+            renderTable();
+        } else {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('tab-calendar').classList.add('active');
+            renderCalendar();
+        }
+    }
+
+    function renderTable() {
+        tableBody.innerHTML = '';
+        currentData.forEach((row, index) => {
+            const tr = document.createElement('tr');
+            const d = row['日期'] || '';
+            const t = row['時間'] || '';
+            const p = row['項目'] || '';
+            const l = row['地點'] || '';
+            const h = row['陪同人手'] || row['陪同人手 '] || '';
+            const r = row['備註'] || '';
+
+            tr.innerHTML = `
+                <td><input type="text" value="${escapeHtml(d)}" onchange="updateData(${index}, '日期', this.value)"></td>
+                <td><input type="text" value="${escapeHtml(t)}" onchange="updateData(${index}, '時間', this.value)"></td>
+                <td><input type="text" value="${escapeHtml(p)}" onchange="updateData(${index}, '項目', this.value)"></td>
+                <td><input type="text" value="${escapeHtml(l)}" onchange="updateData(${index}, '地點', this.value)"></td>
+                <td><input type="text" value="${escapeHtml(h)}" onchange="updateData(${index}, '陪同人手', this.value)"></td>
+                <td><input type="text" value="${escapeHtml(r)}" onchange="updateData(${index}, '備註', this.value)"></td>
+                <td style="text-align: center;"><button class="btn btn-danger" onclick="deleteRow(${index})">刪除</button></td>
+            `;
+            tableBody.appendChild(tr);
+        });
+    }
+
+    function updateData(index, field, value) {
+        if (field === '陪同人手' && !currentData[index].hasOwnProperty('陪同人手') && currentData[index].hasOwnProperty('陪同人手 ')) {
+            currentData[index]['陪同人手 '] = value;
+        } else {
+            currentData[index][field] = value;
+        }
+    }
+
+    function addRow() {
+        currentData.push({ '日期': '', '時間': '', '項目': '', '地點': '', '陪同人手': '', '備註': '' });
+        renderTable();
+    }
+
+    function deleteRow(index) {
+        if (confirm('確定要刪除這條記錄嗎？')) {
+            currentData.splice(index, 1);
+            renderTable();
+        }
+    }
+
+    function saveToLocalStorage() {
+        localStorage.setItem('father_appointments_data', JSON.stringify(currentData));
+        alert('💾 已成功儲存到此瀏覽器！');
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function prevMonth() { currentCalMonth--; if (currentCalMonth < 0) { currentCalMonth = 11; currentCalYear--; } renderCalendar(); }
+    function nextMonth() { currentCalMonth++; if (currentCalMonth > 11) { currentCalMonth = 0; currentCalYear++; } renderCalendar(); }
+
+    function parseDateString(dateStr) {
+        if (!dateStr) return null;
+        const match = dateStr.match(/(\d+)\s*月\s*(\d+)\s*日/);
+        if (match) { return { month: parseInt(match[1]) - 1, day: parseInt(match[2]) }; }
+        return null;
+    }
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        const title = document.getElementById('calendarTitle');
+        title.innerText = `${currentCalYear}年 ${currentCalMonth + 1}月`;
+        grid.innerHTML = '';
+
+        const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+        weekDays.forEach(wd => {
+            const hd = document.createElement('div');
+            hd.className = 'calendar-day-head';
+            hd.innerText = wd;
+            grid.appendChild(hd);
+        });
+
+        const firstDayIdx = new Date(currentCalYear, currentCalMonth, 1).getDay();
+        const totalDays = new Date(currentCalYear, currentCalMonth + 1, 0).getDate();
+
+        for (let i = 0; i < firstDayIdx; i++) {
+            const pad = document.createElement('div');
+            pad.className = 'calendar-day other-month';
+            grid.appendChild(pad);
+        }
+
+        for (let day = 1; day <= totalDays; day++) {
+            const dayCell = document.createElement('div');
+            dayCell.className = 'calendar-day';
+            
+            const numDiv = document.createElement('div');
+            numDiv.className = 'day-number';
+            numDiv.innerText = day;
+            dayCell.appendChild(numDiv);
+
+            currentData.forEach(row => {
+                const parsed = parseDateString(row['日期']);
+                if (parsed && parsed.month === currentCalMonth && parsed.day === day) {
+                    const evDiv = document.createElement('div');
+                    const itemType = row['項目'] || '';
+                    const location = row['地點'] || '';
+                    const staff = row['陪同人手'] || row['陪同人手 '] || '';
+
+                    if (itemType.includes('運動')) {
+                        evDiv.className = 'event-item event-sport';
+                    } else if (itemType.includes('科') || itemType.includes('外') || itemType.includes('診')) {
+                        evDiv.className = 'event-item event-medical';
+                    } else {
+                        evDiv.className = 'event-item event-other';
+                    }
+                    
+                    const timeStr = row['時間'] ? `[${row['時間']}] ` : '';
+                    
+                    let detailHtml = `<b>${timeStr}${escapeHtml(itemType)}</b>`;
+                    if (location || staff) {
+                        detailHtml += `<div class="event-details">`;
+                        if (location) detailHtml += `📍 ${escapeHtml(location)}<br>`;
+                        if (staff && staff !== '/') detailHtml += `👥 人手: ${escapeHtml(staff)}`;
+                        detailHtml += `</div>`;
+                    }
+                    
+                    evDiv.innerHTML = detailHtml;
+                    dayCell.appendChild(evDiv);
+                }
+            });
+            grid.appendChild(dayCell);
+        }
+    }
+
+    renderTable();
+</script>
+</body>
+</html>
